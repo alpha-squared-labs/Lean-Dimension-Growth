@@ -14,7 +14,7 @@ $$
 \lvert\lbrace P\in X(K)\mid H_K(P)\le B\rbrace\rvert\le C_{K,N,\delta,\varepsilon}\thinspace B^{\dim X+\varepsilon}
 $$
 
-for every integral closed subvariety $X\subseteq\mathbf P^N_K$ of degree $\delta$ and every real $B\ge 2$. The relative multiplicative height is $H_K(P)=H_{\mathrm{abs}}(P)^{[K:\mathbf Q]}$, where $H_{\mathrm{abs}}$ is the absolute multiplicative Weil height. Integrality means that $X$ is reduced and irreducible over $K$. The bound also covers varieties that become reducible over an algebraic closure of $K$.
+for every integral closed subvariety $X\subseteq\mathbf{P}^N_K$ of degree $\delta$ and every real $B\ge 2$. The relative multiplicative height is $H_K(P)=H_{\mathrm{abs}}(P)^{[K:\mathbf{Q}]}$, where $H_{\mathrm{abs}}$ is the absolute multiplicative Weil height. Integrality means that $X$ is reduced and irreducible over $K$. The bound also covers varieties that become reducible over an algebraic closure of $K$.
 
 Import `DimensionGrowth` to use `DimensionGrowth.Result.dimensionGrowth`. The Lean statement represents $X$ by its homogeneous prime ideal and uses the Hilbert polynomial of its homogeneous coordinate ring to specify its dimension and degree. [Public import](DimensionGrowth.lean) · [Definitions](DimensionGrowth/Geometry.lean) · [Lean statement](DimensionGrowth/Statements/Cubics.lean#L11) · [Lean theorem](DimensionGrowth/Results.lean#L1610)
 
