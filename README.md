@@ -11,7 +11,7 @@ The Lean library formalizes Theorem 1.1 of the paper, which combines the uniform
 Fix a number field $K$, an ambient projective dimension $N$, a degree $\delta\ge 2$, and $\varepsilon>0$. There is a single constant $C_{K,N,\delta,\varepsilon}>0$ such that
 
 $$
-\lvert\lbrace P\in X(K)\mid H_K(P)\le B\rbrace\rvert\le C_{K,N,\delta,\varepsilon}\,B^{\dim X+\varepsilon}
+\lvert\lbrace P\in X(K)\mid H_K(P)\le B\rbrace\rvert\le C_{K,N,\delta,\varepsilon}\thinspace B^{\dim X+\varepsilon}
 $$
 
 for every integral closed subvariety $X\subseteq\mathbf P^N_K$ of degree $\delta$ and every real $B\ge 2$. The relative multiplicative height is $H_K(P)=H_{\mathrm{abs}}(P)^{[K:\mathbf Q]}$, where $H_{\mathrm{abs}}$ is the absolute multiplicative Weil height. Integrality means that $X$ is reduced and irreducible over $K$. The bound also covers varieties that become reducible over an algebraic closure of $K$.
