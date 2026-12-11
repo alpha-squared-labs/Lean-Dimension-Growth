@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 Alpha Squared Labs. All rights reserved.
+Released under Apache 2.0 license as described in LICENSE.
+Authors: Alpha Squared Labs, Codex
+-/
+module
+
+public import DimensionGrowth.Proofs.Fourier.LocalSystems.Coefficients.FourierCoefficientSystems
+public import DimensionGrowth.Proofs.Fourier.LocalSystems.Coefficients.FourierRationalMorphisms
+import all DimensionGrowth.Proofs.Fourier.LocalSystems.Coefficients.FourierCoefficientSystems
+public import Mathlib.CategoryTheory.EssentiallySmall
+
+/-! Isomorphism classes and morphisms of integral and rational coefficient systems
+fit in the same universe as a small model for each finite precision. -/
+public noncomputable section
+open CategoryTheory
+namespace DimensionGrowth.Fourier
+set_option autoImplicit false
+set_option quotPrecheck false
+set_option backward.isDefEq.respectTransparency false
+set_option backward.isDefEq.respectTransparency.types false
+universe w v u
+
+/-- Independent small models at each precision suffice to encode the entire
+system, including its original semilinear transition maps. -/
+theorem essentiallySmall_coefficientSystems {C : ℕ → Type u} [∀ n, Category.{v} (C n)]
+    (R : ∀ n, C n ⥤ C (n+1)) [∀ n, EssentiallySmall.{w} (C n)] :
+    EssentiallySmall.{w} (CoefficientSystem R) := by
+  let V (n : ℕ) := equivSmallModel.{w} (C n)
+  let D := Σ x : ∀ n, SmallModel.{w} (C n),
+    ∀ n, (V (n+1)).inverse.obj (x (n+1)) ⟶ (R n).obj ((V n).inverse.obj (x n))
+  let decode (d : D) : CoefficientSystem R := ⟨fun n ↦ (V n).inverse.obj (d.1 n),d.2⟩
+  have : Small.{w} D := by dsimp only [D]; infer_instance
+  refine (essentiallySmall_iff _).mpr ⟨small_of_surjective (f := toSkeleton ∘ decode) ?_,?_⟩
+  · intro s
+    let X := (fromSkeleton _).obj s
+    let e n := (V n).unitIso.app (X.level n)
+    let d : D := ⟨fun n ↦ (V n).functor.obj (X.level n),fun n ↦ (e (n+1)).inv ≫ X.transition n ≫ (R n).map (e n).hom⟩
+    have eq : toSkeleton X = toSkeleton (decode d) := congr_toSkeleton_of_iso (CoefficientSystem.isoMk e (fun n ↦ by
+      change X.transition n ≫ (R n).map (e n).hom = (e (n+1)).hom ≫ (e (n+1)).inv ≫ _
+      rw [Iso.hom_inv_id_assoc]))
+    exact ⟨d,eq.symm.trans (toSkeleton_fromSkeleton_obj s)⟩
+  · constructor
+    intro X Y
+    exact small_of_injective (f := fun g : X ⟶ Y ↦ g.app) (fun _ _ h ↦ CoefficientSystem.Hom.ext h)
+
+/-- Binary localization of an essentially small preadditive category remains
+essentially small. One exponent and an integral morphism encode each fraction. -/
+theorem essentiallySmall_binaryLocalization (C : Type u) [Category.{v} C] [Preadditive C]
+    [EssentiallySmall.{w} C] : EssentiallySmall.{w} (binaryDenominators C).Localization := by
+  let W := binaryDenominators C
+  let Q := W.Q
+  refine (essentiallySmall_iff _).mpr ⟨small_of_surjective Q.mapSkeleton_surjective,?_⟩
+  constructor
+  intro X Y
+  obtain ⟨A,rfl⟩ : ∃ A : C, Q.obj A = X := ⟨_,Localization.Construction.objEquiv_apply_symm_apply W X⟩
+  obtain ⟨B,rfl⟩ : ∃ B : C, Q.obj B = Y := ⟨_,Localization.Construction.objEquiv_apply_symm_apply W Y⟩
+  let d (x : ℕ × (A ⟶ B)) := Function.surjInv
+    (binaryLocalization_smul_bijective C (Q.obj A) (Q.obj B) x.1).surjective (Q.map x.2)
+  refine small_of_surjective (f := d) (fun f ↦ ?_)
+  obtain ⟨n,g,h⟩ := binaryLocalization_clear C f
+  exact ⟨(n,g),(binaryLocalization_smul_bijective C _ _ n).injective
+    ((Function.rightInverse_surjInv _ _).trans h.symm)⟩
+
+@[expose] section
+variable {I : Type} (C : I → Type u) [∀ i, Category.{v} (C i)] [∀ i, Small.{0} (Skeleton (C i))]
+
+/-- A field index and a small isomorphism class. -/
+abbrev SmallStageObject := Σ i : I, Shrink.{0} (Skeleton (C i))
+
+/-- Encode one stage's isomorphism class. -/
+def smallStageObjectMk (i : I) (X : C i) : SmallStageObject C := ⟨i,equivShrink _ (toSkeleton X)⟩
+
+/-- Decode in the same stage. -/
+def smallStageObjectOut (x : SmallStageObject C) : C x.1 :=
+  (fromSkeleton (C x.1)).obj ((equivShrink.{0} (Skeleton (C x.1))).symm x.2)
+
+/-- Decoding recovers the original object up to isomorphism. -/
+def smallStageObjectOutIso (i : I) (X : C i) : smallStageObjectOut C (smallStageObjectMk C i X) ≅ X := by
+  dsimp only [smallStageObjectOut,smallStageObjectMk]
+  rw [Equiv.symm_apply_apply]
+  exact fromSkeletonToSkeletonIso X
+
+/-- The small code is recovered exactly. -/
+theorem smallStageObjectMk_out (x : SmallStageObject C) : smallStageObjectMk C x.1 (smallStageObjectOut C x) = x := by
+  obtain ⟨i,z⟩ := x
+  dsimp only [smallStageObjectMk,smallStageObjectOut]
+  rw [toSkeleton_fromSkeleton_obj,Equiv.apply_symm_apply]
+
+/-- The code identifies any two isomorphic objects at the same stage. -/
+theorem smallStageObjectMk_eq_of_iso (i : I) {X Y : C i} (e : X ≅ Y) :
+    smallStageObjectMk C i X = smallStageObjectMk C i Y := by
+  unfold smallStageObjectMk
+  rw [congr_toSkeleton_of_iso e]
+
+variable (R : I → I → Prop) (F : ∀ {i j}, R i j → C i ⥤ C j)
+
+/-- The relation generated by extending an object's field of definition. -/
+def smallStageExtension (x y : SmallStageObject C) : Prop :=
+  ∃ h : R x.1 y.1, Nonempty ((F h).obj (smallStageObjectOut C x) ≅ smallStageObjectOut C y)
+
+/-- Quotient of stagewise isomorphism classes by all extension maps. -/
+abbrev SmallStageQuotient := Quot (smallStageExtension C R F)
+
+/-- Send an object at a given stage to the quotient. -/
+def smallStageClass (i : I) (X : C i) : SmallStageQuotient C R F := Quot.mk _ (smallStageObjectMk C i X)
+
+/-- A single extension and a comparison isomorphism give equality in the quotient. -/
+theorem smallStageClass_eq_of_extension (i j : I) (h : R i j) (X : C i) (Y : C j) (e : Nonempty ((F h).obj X ≅ Y)) :
+    smallStageClass C R F i X = smallStageClass C R F j Y :=
+  Quot.sound ⟨h,⟨(F h).mapIso (smallStageObjectOutIso C i X) ≪≫ e.some ≪≫ (smallStageObjectOutIso C j Y).symm⟩⟩
+
+/-- Isomorphic objects at a single stage give equal classes. -/
+theorem smallStageClass_eq_of_iso (i : I) {X Y : C i} (e : X ≅ Y) : smallStageClass C R F i X = smallStageClass C R F i Y :=
+  congrArg (Quot.mk _) (smallStageObjectMk_eq_of_iso C i e)
+
+/-- Every class in the quotient admits a stage representative. -/
+theorem smallStageClass_surjective (x : SmallStageQuotient C R F) : ∃ (i : I) (X : C i), smallStageClass C R F i X = x := by
+  induction x using Quot.ind with
+  | _ y => exact ⟨y.1,smallStageObjectOut C y,congrArg (Quot.mk _) (smallStageObjectMk_out C y)⟩
+
+end
+end DimensionGrowth.Fourier

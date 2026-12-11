@@ -1,0 +1,393 @@
+module
+
+public import StacksFrontier.Algebra.Category.ModuleCat.Sheaf.TensorSheafCoherence
+public import StacksFrontier.AlgebraicGeometry.Constructions.ProjOfPolynomialOneVariable
+public import StacksFrontier.AlgebraicGeometry.Constructions.ProjectiveSpaceProper
+public import StacksFrontier.AlgebraicGeometry.EulerCharIso.Basic
+public import StacksFrontier.AlgebraicGeometry.NonvanishingTrivialization.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjIdealSheaf.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjTwistPowers.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjTwistSection.Basic
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpace.AmpleTwistingSheaf
+public import StacksFrontier.AlgebraicGeometry.ProjectiveSpaceBaseChange.FieldExtension
+public import StacksFrontier.AlgebraicGeometry.RelativeAmple.Basic
+public import StacksFrontier.AlgebraicGeometry.Variety.EulerChar.CoherentFiniteness
+public import StacksFrontier.AlgebraicGeometry.Variety.Curve.SectionDegree
+public import StacksFrontier.AlgebraicGeometry.Variety.EulerChar.HilbertPolynomial
+public import StacksFrontier.AlgebraicGeometry.Variety.EulerChar.ProperVanishing
+public import StacksFrontier.RingTheory.NumericalPolynomial
+public import StacksCore.Tactic.StacksAttribute
+
+/-!
+# The Hilbert polynomial of a coherent sheaf on projective space is a numerical polynomial
+
+For a field `k`, an integer `n ≥ 0` and a coherent sheaf `ℱ` on `ℙⁿ_k`, the function
+`d ↦ χ(ℙⁿ_k, ℱ(d))` is a polynomial. This is [Stacks, Tag 08AC], and "is a polynomial" is the
+source's own notion of a *numerical polynomial*: by [Stacks, Tag 00JX] a function `f : ℤ → A`
+into an abelian group is a numerical polynomial when `f d = ∑_{i ≤ r} (d choose i) • aᵢ` for all
+sufficiently large `d`. That is the notion the source's proof produces, since the proof concludes
+with [Stacks, Tag 00JZ], whose hypothesis and conclusion are both "is a numerical polynomial" and
+whose statement is about functions defined for all sufficiently large arguments. Here it is
+`IsNumericalPolynomial`.
+
+The source's proof is an induction on `n`. For `n = 0` projective space is `Spec k`, the twists
+are trivial and the function is constant. For `n > 0` a hyperplane `i : H ⟶ ℙⁿ_k` gives short
+exact sequences `0 ⟶ ℱ(d-1) ⟶ ℱ(d) ⟶ i_*𝒢(d) ⟶ 0`, and additivity of the Euler characteristic
+turns the first difference of `d ↦ χ(ℙⁿ_k, ℱ(d))` into `d ↦ χ(H, 𝒢(d))`, which the induction
+hypothesis handles because `H ≅ ℙⁿ⁻¹_k`; [Stacks, Tag 00JZ] then returns the function itself.
+
+## Main definitions
+
+* `AlgebraicGeometry.projectiveTwistZeroIso`: **the twists on `ℙ⁰` are trivial.** For any
+  commutative ring `R`, any module `𝒢` on `ℙ⁰_R` and any `d ∈ ℤ`, `𝒢(d) ≅ 𝒢`.
+
+## Main results
+
+* `AlgebraicGeometry.hilbertPolynomial_eq_eulerCharacteristic`: the Hilbert polynomial of
+  [Stacks, Tag 08AD] at a twist degree is the Euler characteristic of that twist.
+* `AlgebraicGeometry.hilbertPolynomial_sub_eq_eulerCharacteristic_of_shortExact`: **the first
+  difference along a hyperplane sequence.** A short exact sequence of coherent modules on `ℙⁿ_k`
+  whose first two terms are `ℱ(d-1)` and `ℱ(d)` has
+  `χ(ℱ(d)) - χ(ℱ(d-1)) = χ` of its third term.
+* `AlgebraicGeometry.hilbertPolynomial_sub_eq_eulerCharacteristic_of_shortExact'`: the same
+  with the finite-dimensionality input discharged by [Stacks, Tag 02O6] over a field base, and
+  so with no finiteness hypothesis at all.
+* `AlgebraicGeometry.isNumericalPolynomial_hilbertPolynomial`: the induction on `n` of the proof of
+  [Stacks, Tag 08AC] and its base case, taking the hyperplane difference formula of the inductive
+  step as an argument `hstep` so that the induction stays separate from the geometry.
+
+## The twists on `ℙ⁰` are trivial
+
+On `ℙ⁰_k = Spec k` the source says "`ℱ(d) = ℱ`", and that identification is proved here, for an
+arbitrary base ring and in every integer degree, as `AlgebraicGeometry.projectiveTwistZeroIso`.
+`AlgebraicGeometry.projectiveTwist` is the tensor product with the inverse image of the twisting
+sheaf of integral projective space, so the work is to trivialise that twisting sheaf on
+`Proj ℤ[T₀]`; the route is the following chain, whose pieces are the other declarations of this
+file.
+
+* `AlgebraicGeometry.isIso_unitHomEquiv_symm_of_nonvanishingOpen_eq_top`: a global section of an
+  invertible module that vanishes **nowhere** trivialises it on all of the space. This is the
+  trivialization clause of [Stacks, Tag 01CY] with the nonvanishing locus taken to be everything,
+  so that the conclusion is an isomorphism of modules on the space itself rather than on the
+  localized site over the locus.
+* `AlgebraicGeometry.unitModuleIsoTwistingSheafOneOneVariable`: on `Proj A[T₀]` — a polynomial
+  ring in a **single** variable — the section `T₀/1` of `𝒪(1)` vanishes nowhere, since its
+  nonvanishing locus contains `D₊(T₀)` and the irrelevant ideal of `A[T₀]` is generated by `T₀`,
+  so `D₊(T₀)` is everything. Hence `𝒪 ≅ 𝒪(1)`.
+* `AlgebraicGeometry.twistingSheafIsoUnitModuleOneVariable`: therefore `𝒪(d) ≅ 𝒪` on `Proj A[T₀]`
+  for every `d ∈ ℤ`, because `𝒪(1)^{⊗ d} ≅ 𝒪(d)` ([Stacks, Tag 01CU], a polynomial ring being
+  generated in degree one) and every integer tensor power of a module isomorphic to `𝒪` is
+  isomorphic to `𝒪`.
+* `AlgebraicGeometry.projectiveTwistingSheafZeroIsoUnit`: pulling that back along the projection
+  `ℙ⁰_S ⟶ ℙ⁰_ℤ` gives `𝒪(d) ≅ 𝒪` on `ℙ⁰_S` for an arbitrary base scheme `S`, invertible modules
+  and the structure sheaf both being stable under inverse image.
+* Tensoring with it and cancelling the structure sheaf is `projectiveTwistZeroIso`.
+
+## What `hstep` is
+
+It is the displayed equation of the source's inductive step, together with the identification
+`H ≅ ℙⁿ⁻¹_k` under which the right-hand side becomes a Hilbert polynomial on `ℙⁿ⁻¹_k`. Its own
+inputs are the short exact sequence of [Stacks, Tag 08A0], the twisted sequence and its
+cohomology of [Stacks, Tag 0EGK], the identification of the hyperplane with `ℙⁿ⁻¹_k` of
+[Stacks, Tag 089Z], and additivity of the Euler characteristic, [Stacks, Tag 08AA]. The last
+two of those four are reduced to the sequence itself by
+`AlgebraicGeometry.hilbertPolynomial_sub_eq_eulerCharacteristic_of_shortExact'`, so what `hstep`
+still asks for beyond a short exact sequence is the geometry of the hyperplane.
+
+**The base field is fixed throughout**, so [Stacks, Tag 08AB] — the source's reduction to an
+infinite base field, used only to produce the hyperplane — is not needed here: `hstep` is asked
+for the given field directly. It *is* needed to discharge `hstep`, since the hyperplane exists
+only over an infinite field; that is done downstream.
+
+**`hstep` is a theorem**, in
+`StacksFrontier/AlgebraicGeometry/Variety/EulerChar/HilbertPolynomialPolynomial.lean`:
+`AlgebraicGeometry.exists_coherent_hilbertPolynomial_sub_eq` is `hstep` over an infinite field,
+from the twisted hyperplane restriction sequences of
+`AlgebraicGeometry.exists_restrictionSequences`. So nothing below is open; what `hstep` does is
+keep the induction separate from the geometry that feeds it.
+
+## Implementation notes
+
+**[Stacks, Tag 08AC] is registered on**
+`AlgebraicGeometry.exists_polynomial_eval_eq_hilbertPolynomial`, in
+`StacksFrontier/AlgebraicGeometry/Variety/EulerChar/HilbertPolynomialFiniteDetermination.lean`: a
+`P ∈ ℚ[X]` with `χ(ℙⁿ_k, ℱ(d)) = P(d)` for every `d ∈ ℤ`, over an arbitrary field and with no
+hypothesis. `AlgebraicGeometry.isNumericalPolynomial_hilbertPolynomial` carries no tag: it is the
+source's induction with `hstep` as an argument, and supplies the passage from the Hilbert
+polynomial to the Euler characteristic, the base case in full, the induction on `n`, and the
+application of [Stacks, Tag 00JZ] through `main_00JZ`.
+
+**Coherence of the twists** is `AlgebraicGeometry.isCoherent_projectiveTwist`, made available to
+instance search locally rather than globally so that no instance is added to the library.
+
+**The grading of a polynomial ring** is supplied as a local instance in the section proving the
+triviality of the twists on `ℙ⁰`, since the twisting sheaves of `Proj` are indexed by it.
+
+## References
+
+* [Stacks Project, Tag 08AC](https://stacks.math.columbia.edu/tag/08AC)
+* [Stacks Project, Tag 08AD](https://stacks.math.columbia.edu/tag/08AD)
+* [Stacks Project, Tag 00JX](https://stacks.math.columbia.edu/tag/00JX)
+* [Stacks Project, Tag 00JZ](https://stacks.math.columbia.edu/tag/00JZ)
+* [Stacks Project, Tag 01CU](https://stacks.math.columbia.edu/tag/01CU)
+* [Stacks Project, Tag 01CY](https://stacks.math.columbia.edu/tag/01CY)
+* [Stacks Project, Tag 08AA](https://stacks.math.columbia.edu/tag/08AA)
+* [Stacks Project, Tag 08A0](https://stacks.math.columbia.edu/tag/08A0)
+* [Stacks Project, Tag 089Z](https://stacks.math.columbia.edu/tag/089Z)
+* [Stacks Project, Tag 0EGK](https://stacks.math.columbia.edu/tag/0EGK)
+* [Stacks Project, Tag 02O6](https://stacks.math.columbia.edu/tag/02O6)
+-/
+
+@[expose] public noncomputable section
+
+open CategoryTheory Limits
+
+namespace AlgebraicGeometry
+
+universe u
+
+/-! ### The twists on `ℙ⁰` are trivial -/
+
+section TwistsOnProjectiveZero
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+/-- **A global section vanishing nowhere trivialises an invertible module.** If the nonvanishing
+locus of a global section `s` of an invertible module `L` on a ringed space with local stalks is
+the whole space, then multiplication by `s` is an isomorphism `𝒪_X ⟶ L`.
+
+This is the trivialization clause of [Stacks, Tag 01CY],
+`Stacks.SheafOfModules.isIso_over_nonvanishingOpen`, read at a nonvanishing locus equal to `⊤`:
+every open is then contained in it, so every component of the morphism is bijective by
+`Stacks.SheafOfModules.bijective_smul_eval_of_le_nonvanishingOpen`, and a morphism of sheaves of
+modules with all components isomorphisms is an isomorphism. The point of the restriction to `⊤`
+is that the conclusion is about `L` itself rather than about its restriction to the localized
+site over the locus. -/
+@[ega "0 5.5.2" "special case"]
+public theorem isIso_unitHomEquiv_symm_of_nonvanishingOpen_eq_top
+    {X : RingedSpace.{u, u}}
+    [∀ x : X.carrier,
+      IsLocalRing (Stacks.SheafOfModules.TensorStalkRingedSpace.ringStalk X x)]
+    (L : SheafOfModules.{u}
+      (structureSheafRing X))
+    [Stacks.SheafOfModules.IsInvertible X.presheaf
+      (structureSheafRing X).property L]
+    (s : L.sections) (h : Stacks.SheafOfModules.nonvanishingOpen L s = ⊤) :
+    IsIso (L.unitHomEquiv.symm s) := by
+  refine Stacks.SheafOfModules.isIso_of_isIso_val_app _ fun A => ?_
+  rw [ConcreteCategory.isIso_iff_bijective]
+  exact Stacks.SheafOfModules.bijective_smul_eval_of_le_nonvanishingOpen L s A.unop (h ▸ le_top)
+
+/-- **`𝒪 ≅ 𝒪(1)` on `Proj A[T₀]`.** A polynomial ring in a single variable has its irrelevant
+ideal generated by that variable, so the standard open `D₊(T₀)` is the whole of `Proj A[T₀]`
+(`AlgebraicGeometry.ProjectiveSpace.oneVariable_basicOpen_X_zero_eq_top`). The section `T₀/1` of
+`𝒪(1)` does not vanish on `D₊(T₀)`
+(`Stacks.ProjTwistSection.basicOpen_le_nonvanishingOpen_homogeneousSection`), hence vanishes
+nowhere, and `isIso_unitHomEquiv_symm_of_nonvanishingOpen_eq_top` turns multiplication by it into
+an isomorphism.
+
+Invertibility of `𝒪(1)` is [Stacks, Tag 01MW] for a ring generated in degree one over its
+degree-zero part, which a polynomial ring is. -/
+public def unitModuleIsoTwistingSheafOneOneVariable (A : Type u) [CommRing A] :
+    Stacks.Ample.unitModule
+        (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 1) A)) ≅
+      ProjectiveSpectrum.Proj.twistingSheaf
+        (MvPolynomial.homogeneousSubmodule (Fin 1) A) 1 := by
+  have hf : (MvPolynomial.X 0 : MvPolynomial (Fin 1) A) ∈
+      MvPolynomial.homogeneousSubmodule (Fin 1) A 1 := MvPolynomial.isHomogeneous_X A 0
+  haveI : Stacks.SheafOfModules.IsInvertible
+      (AlgebraicGeometry.Proj
+        (MvPolynomial.homogeneousSubmodule (Fin 1) A)).toRingedSpace.presheaf
+      (structureSheafRing (AlgebraicGeometry.Proj
+        (MvPolynomial.homogeneousSubmodule (Fin 1) A)).toRingedSpace).property
+      (Stacks.ProjTwistSection.twistingModule
+        (MvPolynomial.homogeneousSubmodule (Fin 1) A) 1) :=
+    Stacks.AlgebraicGeometry.ProjDegreeOne.isInvertible_twistingSheaf
+      (MvPolynomial.homogeneousSubmodule (Fin 1) A)
+      (MvPolynomial.adjoin_homogeneousSubmodule_one_eq_top (Fin 1) A) 1
+  have htop : Stacks.SheafOfModules.nonvanishingOpen
+      (X := (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 1) A)).toRingedSpace)
+      (Stacks.ProjTwistSection.twistingModule (MvPolynomial.homogeneousSubmodule (Fin 1) A) 1)
+      (Stacks.ProjTwistSection.homogeneousSection
+        (MvPolynomial.homogeneousSubmodule (Fin 1) A) (MvPolynomial.X 0) hf) = ⊤ := by
+    refine top_le_iff.mp (le_trans (le_of_eq ?_)
+      (Stacks.ProjTwistSection.basicOpen_le_nonvanishingOpen_homogeneousSection
+        (MvPolynomial.homogeneousSubmodule (Fin 1) A) (MvPolynomial.X 0) hf))
+    exact (AlgebraicGeometry.ProjectiveSpace.oneVariable_basicOpen_X_zero_eq_top A).symm
+  exact @asIso _ _ _ _ _ (isIso_unitHomEquiv_symm_of_nonvanishingOpen_eq_top _ _ htop)
+
+/-- **`𝒪(d) ≅ 𝒪` on `Proj A[T₀]` in every integer degree.** The degree-one case is
+`unitModuleIsoTwistingSheafOneOneVariable`; the passage to an arbitrary degree is the
+identification `𝒪(1)^{⊗ d} ≅ 𝒪(d)` of [Stacks, Tag 01CU] for a ring generated in degree one
+(`Stacks.AlgebraicGeometry.ProjTwistPowers.tensorPowModuleIsoTwistingSheaf`) together with the
+fact that every integer tensor power of a module isomorphic to the structure sheaf is isomorphic
+to the structure sheaf (`Stacks.RelativeAmple.tensorPowModuleIsoUnitModule`). -/
+public def twistingSheafIsoUnitModuleOneVariable (A : Type u) [CommRing A] (d : ℤ) :
+    ProjectiveSpectrum.Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule (Fin 1) A) d ≅
+      Stacks.Ample.unitModule
+        (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 1) A)) :=
+  (Stacks.AlgebraicGeometry.ProjTwistPowers.tensorPowModuleIsoTwistingSheaf
+      (MvPolynomial.homogeneousSubmodule (Fin 1) A)
+      (MvPolynomial.adjoin_homogeneousSubmodule_one_eq_top (Fin 1) A) d).symm ≪≫
+    Stacks.RelativeAmple.tensorPowModuleIsoUnitModule
+      (AlgebraicGeometry.Proj (MvPolynomial.homogeneousSubmodule (Fin 1) A))
+      (ProjectiveSpectrum.Proj.twistingSheaf
+        (MvPolynomial.homogeneousSubmodule (Fin 1) A) 1)
+      (unitModuleIsoTwistingSheafOneOneVariable A).symm d
+
+/-- **`𝒪(d) ≅ 𝒪` on `ℙ⁰_S` in every integer degree, over an arbitrary base scheme.** The twisting
+sheaf of `ℙ⁰_S` is the inverse image along `ℙ⁰_S ⟶ ℙ⁰_ℤ` of the twisting sheaf of the integral
+model, which is `Proj ℤ[T₀]`; that one is trivial by `twistingSheafIsoUnitModuleOneVariable`, and
+the inverse image of the structure sheaf is the structure sheaf
+(`Stacks.RelativeAmple.pullbackUnitModuleIso`). -/
+public def projectiveTwistingSheafZeroIsoUnit (S : Scheme.{u}) (d : ℤ) :
+    (Scheme.Modules.pullback (projectiveSpaceOver.toIntegralAtUniverse 0 S)).obj
+        (ProjectiveSpectrum.Proj.twistingSheaf
+          (MvPolynomial.homogeneousSubmodule (Fin (0 + 1)) (ULift.{u} ℤ)) d) ≅
+      Stacks.Ample.unitModule (projectiveSpaceOver 0 S) :=
+  (Scheme.Modules.pullback (projectiveSpaceOver.toIntegralAtUniverse 0 S)).mapIso
+      (twistingSheafIsoUnitModuleOneVariable (ULift.{u} ℤ) d) ≪≫
+    Stacks.RelativeAmple.pullbackUnitModuleIso
+      (projectiveSpaceOver.toIntegralAtUniverse 0 S)
+
+/-- **The twists on `ℙ⁰` are trivial**: for a module `𝒢` on `ℙ⁰_R` and any `d ∈ ℤ`, `𝒢(d) ≅ 𝒢`.
+This is the identification the source makes when it says that on `ℙ⁰_k = Spec k` one has
+`ℱ(d) = ℱ`.
+
+The twist is the tensor product of `𝒢` with the degree-`d` twisting sheaf, which is trivial by
+`projectiveTwistingSheafZeroIsoUnit`; cancelling the structure sheaf is the right unitor of the
+tensor product of sheaves of modules, `Stacks.SheafOfModules.tensorLeftFunctorObjUnitIso`. -/
+public def projectiveTwistZeroIso (R : Type u) [CommRing R]
+    (G : (projectiveSpaceOverRing 0 (.of R)).Modules) (d : ℤ) :
+    projectiveTwist 0 G d ≅ G :=
+  Stacks.RelativeVeryAmple.tensorModulesMapIso (projectiveSpaceOver 0 (Spec (.of R)))
+      (Iso.refl G) (projectiveTwistingSheafZeroIsoUnit (Spec (.of R)) d) ≪≫
+    Stacks.SheafOfModules.tensorLeftFunctorObjUnitIso
+      (projectiveSpaceOver 0 (Spec (.of R))).presheaf
+      (Stacks.SheafInternalHom.isSheaf_structureRingPresheaf
+        (projectiveSpaceOver 0 (Spec (.of R)))) G
+
+end TwistsOnProjectiveZero
+
+/-! ### The Hilbert polynomial is a numerical polynomial -/
+
+attribute [local instance] isCoherent_projectiveTwist
+
+variable (k : Type u) [Field k] (n : ℕ)
+
+/-- **The Hilbert polynomial is the Euler characteristic of the twist.** For a coherent sheaf on
+projective space over a field, the value at `d` of the Hilbert polynomial of [Stacks, Tag 08AD]
+is the Euler characteristic of the `d`-th twist: both are the same alternating sum of dimensions
+of cohomology. -/
+public theorem hilbertPolynomial_eq_eulerCharacteristic
+    (F : (projectiveSpaceOverRing n (.of k)).Modules) [F.IsCoherent] (d : ℤ) :
+    hilbertPolynomial k n F d =
+      eulerCharacteristic k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k))
+        (projectiveTwist n F d) :=
+  rfl
+
+/-- Additivity of `χ` on a short exact sequence `𝒜 ⟶ ℬ ⟶ 𝒞` with `𝒜 ≅ ℱ(d-1)`, `ℬ ≅ ℱ(d)` gives
+the first difference of the Hilbert polynomial. -/
+private theorem hilbertPolynomial_sub_eq_of_euler_add
+    (F : (projectiveSpaceOverRing n (.of k)).Modules) [F.IsCoherent] (d : ℤ)
+    {S : ShortComplex (projectiveSpaceOverRing n (.of k)).Modules}
+    [S.X₁.IsCoherent] [S.X₂.IsCoherent] [S.X₃.IsCoherent]
+    (e₁ : S.X₁ ≅ projectiveTwist n F (d - 1)) (e₂ : S.X₂ ≅ projectiveTwist n F d)
+    (hadd : eulerCharacteristic k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₂ =
+      eulerCharacteristic k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₁ +
+        eulerCharacteristic k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₃) :
+    hilbertPolynomial k n F d - hilbertPolynomial k n F (d - 1) =
+      eulerCharacteristic k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₃ := by
+  rw [hilbertPolynomial_eq_eulerCharacteristic, hilbertPolynomial_eq_eulerCharacteristic,
+    ← eulerCharacteristic_eq_of_iso k _ e₁, ← eulerCharacteristic_eq_of_iso k _ e₂, hadd]
+  ring
+
+/-- **The first difference of the Hilbert polynomial along a hyperplane sequence.** Let `ℱ` be a
+coherent sheaf on `ℙⁿ_k` and let `0 ⟶ 𝒜 ⟶ ℬ ⟶ 𝒞 ⟶ 0` be a short exact sequence of coherent
+sheaves on `ℙⁿ_k` with `𝒜 ≅ ℱ(d-1)` and `ℬ ≅ ℱ(d)`. Then
+`χ(ℙⁿ_k, ℱ(d)) - χ(ℙⁿ_k, ℱ(d-1)) = χ(ℙⁿ_k, 𝒞)`.
+
+This is additivity of the Euler characteristic, [Stacks, Tag 08AA], read at the twisted sequence
+of [Stacks, Tag 0EGK]; the finite-dimensionality it needs is assumed in the finitely many degrees
+below the affine covering number, which is the content of [Stacks, Tag 02O6] over a field
+base. -/
+@[sga "6 XIII 1.7" "partial"]
+public theorem hilbertPolynomial_sub_eq_eulerCharacteristic_of_shortExact
+    (F : (projectiveSpaceOverRing n (.of k)).Modules) [F.IsCoherent] (d : ℤ)
+    {S : ShortComplex (projectiveSpaceOverRing n (.of k)).Modules} (hS : S.ShortExact)
+    [S.X₁.IsCoherent] [S.X₂.IsCoherent] [S.X₃.IsCoherent]
+    (e₁ : S.X₁ ≅ projectiveTwist n F (d - 1)) (e₂ : S.X₂ ≅ projectiveTwist n F d)
+    (hfin₁ : ∀ i < (projectiveSpaceOverRing n (.of k)).affineCoverNum ⊤,
+      FiniteDimensional k (cohomologyOverField k
+        (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₁ i))
+    (hfin₃ : ∀ i < (projectiveSpaceOverRing n (.of k)).affineCoverNum ⊤,
+      FiniteDimensional k (cohomologyOverField k
+        (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₃ i)) :
+    hilbertPolynomial k n F d - hilbertPolynomial k n F (d - 1) =
+      eulerCharacteristic k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₃ :=
+  hilbertPolynomial_sub_eq_of_euler_add k n F d e₁ e₂
+    (eulerCharacteristic_add_of_shortExact_of_finiteDimensional' k
+      (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) hS hfin₁ hfin₃)
+
+/-- **The first difference of the Hilbert polynomial along a hyperplane sequence, with no
+finiteness hypothesis.** Same statement as
+`AlgebraicGeometry.hilbertPolynomial_sub_eq_eulerCharacteristic_of_shortExact`, with the
+degreewise finite-dimensionality discharged by
+`AlgebraicGeometry.cohomologyFiniteDimensionalOverField_of_isProper`, which is
+[Stacks, Tag 02O6] over a field base. -/
+@[sga "6 XIII 1.7" "partial"]
+public theorem hilbertPolynomial_sub_eq_eulerCharacteristic_of_shortExact'
+    (F : (projectiveSpaceOverRing n (.of k)).Modules) [F.IsCoherent] (d : ℤ)
+    {S : ShortComplex (projectiveSpaceOverRing n (.of k)).Modules} (hS : S.ShortExact)
+    [S.X₁.IsCoherent] [S.X₂.IsCoherent] [S.X₃.IsCoherent]
+    (e₁ : S.X₁ ≅ projectiveTwist n F (d - 1)) (e₂ : S.X₂ ≅ projectiveTwist n F d) :
+    hilbertPolynomial k n F d - hilbertPolynomial k n F (d - 1) =
+      eulerCharacteristic k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) S.X₃ :=
+  hilbertPolynomial_sub_eq_of_euler_add k n F d e₁ e₂
+    (eulerCharacteristic_add_of_shortExact k (projectiveSpaceOverRing n (.of k) ↘ Spec (.of k)) hS)
+
+/-- **The induction of the proof of [Stacks, Tag 08AC].** For a field `k`, an
+integer `n ≥ 0` and a coherent sheaf `ℱ` on `ℙⁿ_k`, the function `d ↦ χ(ℙⁿ_k, ℱ(d))` is a
+numerical polynomial.
+
+The one hypothesis is the geometric fact the source's inductive step consumes, for the given
+field: for a coherent sheaf on `ℙ^{m+1}_k` there is a coherent sheaf on `ℙ^m_k` whose Hilbert
+polynomial is the first difference of the given one — the displayed equation of the source's
+proof, read through the identification of the hyperplane with `ℙ^m_k`. Everything else is proved:
+the base case is constant because the twists on `ℙ⁰_k` are trivial
+(`AlgebraicGeometry.projectiveTwistZeroIso`), the induction on `n` is carried out, and
+[Stacks, Tag 00JZ] in the form `main_00JZ` turns each difference back into the function.
+
+`hstep` is itself a theorem over an infinite field,
+`AlgebraicGeometry.exists_coherent_hilbertPolynomial_sub_eq`. The tag, with no hypothesis and at
+every integer, is `AlgebraicGeometry.exists_polynomial_eval_eq_hilbertPolynomial`. -/
+public theorem isNumericalPolynomial_hilbertPolynomial
+    (hstep : ∀ (m : ℕ) (G : (projectiveSpaceOverRing (m + 1) (.of k)).Modules)
+      (_ : G.IsCoherent), ∃ (H : (projectiveSpaceOverRing m (.of k)).Modules)
+        (hH : H.IsCoherent), ∀ d : ℤ,
+          hilbertPolynomial k (m + 1) G d - hilbertPolynomial k (m + 1) G (d - 1) =
+            @hilbertPolynomial k _ m H hH d)
+    (F : (projectiveSpaceOverRing n (.of k)).Modules) [F.IsCoherent] :
+    IsNumericalPolynomial (hilbertPolynomial k n F) := by
+  suffices h : ∀ (m : ℕ) (G : (projectiveSpaceOverRing m (.of k)).Modules) (hG : G.IsCoherent),
+      IsNumericalPolynomial (@hilbertPolynomial k _ m G hG) from h n F ‹_›
+  intro m
+  induction m with
+  | zero =>
+    intro G hG
+    have hconst : ∀ d : ℤ, @hilbertPolynomial k _ 0 G hG d =
+        eulerCharacteristic k (projectiveSpaceOverRing 0 (.of k) ↘ Spec (.of k)) G := by
+      intro d
+      rw [hilbertPolynomial_eq_eulerCharacteristic]
+      exact eulerCharacteristic_eq_of_iso k _ (projectiveTwistZeroIso k G d)
+    exact (IsNumericalPolynomial.const
+      (eulerCharacteristic k (projectiveSpaceOverRing 0 (.of k) ↘ Spec (.of k)) G)).congr
+      (Filter.Eventually.of_forall fun d => (hconst d).symm)
+  | succ p ih =>
+    intro G hG
+    obtain ⟨H, hH, hd⟩ := hstep p G hG
+    exact main_00JZ _ ((ih H hH).congr (Filter.Eventually.of_forall fun d => (hd d).symm))
+
+end AlgebraicGeometry
+
+end

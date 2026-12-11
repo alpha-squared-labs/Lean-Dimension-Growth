@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 Alpha Squared Labs. All rights reserved.
+Released under Apache 2.0 license as described in LICENSE.
+Authors: Alpha Squared Labs, Codex
+-/
+module
+
+public import DimensionGrowth.Proofs.WeilTheory.TraceAndWeights.ClosedFibres.DeligneClosedFibreRealization
+import StacksFrontier.AlgebraicGeometry.EtaleCohomology.Trace.CurveDualTraceConjugationMultiset
+
+/-! Integer weights on the actual arithmetic character space. Raising
+Frobenius to an extension degree preserves the multiset of normalized weights. -/
+@[expose] public noncomputable section
+open MvPolynomial
+open scoped Classical
+namespace DimensionGrowth.Deligne
+open EllipticArtinSchreier
+set_option quotPrecheck false
+set_option maxHeartbeats 650000
+set_option backward.isDefEq.respectTransparency false
+set_option backward.isDefEq.respectTransparency.types false
+
+/-- On eigenvalues of integral weight the absolute value determines that weight uniquely. -/
+def normalizedFrobeniusWeight (q : ℝ) (α : ℂ) : ℤ :=
+  if h : ∃ w : ℤ, ‖α‖ = q^((w : ℝ)/2) then h.choose else 0
+
+theorem normalizedFrobeniusWeight_eq {q : ℝ} (large : 1 < q) {α : ℂ} {w : ℤ}
+    (eq : ‖α‖ = q^((w : ℝ)/2)) : normalizedFrobeniusWeight q α = w := by
+  have h : ∃ v : ℤ, ‖α‖ = q^((v : ℝ)/2) := ⟨w,eq⟩
+  rw [normalizedFrobeniusWeight,dite_eq_left h]
+  have e := (Real.rpow_right_inj (zero_lt_one.trans large) large.ne').mp (h.choose_spec.symm.trans eq)
+  exact_mod_cast (show (h.choose : ℝ) = (w : ℝ) by linarith)
+
+/-- Normalization by the new residue cardinality cancels the Frobenius power,
+including when distinct eigenvalues become equal after exponentiation. -/
+theorem normalizedWeights_map_pow {q : ℝ} (large : 1 < q) (S : Multiset ℂ)
+    (weighted : ∀ α ∈ S, ∃ w : ℤ, ‖α‖ = q^((w : ℝ)/2)) {d : ℕ} (pos : 0 < d) :
+    (S.map (· ^ d)).map (normalizedFrobeniusWeight (q^d)) = S.map (normalizedFrobeniusWeight q) := by
+  rw [Multiset.map_map]
+  apply Multiset.map_congr rfl
+  intro α mem
+  obtain ⟨w,hw⟩ := weighted α mem
+  refine (normalizedFrobeniusWeight_eq (one_lt_pow₀ large pos.ne') ?_).trans (normalizedFrobeniusWeight_eq large hw).symm
+  rw [norm_pow,hw]
+  exact Real.rpow_pow_comm (zero_lt_one.trans large).le _ _
+
+variable {k E : Type} [Field k] [Fintype k] [Field E] [Fintype E] [Algebra k E]
+    {m n : ℕ}
+
+def arithmeticFibreWeights (j : E →ₐ[k] Alg k) (A : Phase k m n) (desc : A.definedOver)
+    (z : Vec E m) (ι : Coeff →+* ℂ) (odd : ringChar k ≠ 2) (size : ∃ b, A.bounded b)
+    (pt : (A.domain (extendVec j.toRingHom z)).Nonempty)
+    (closed : zeroLocus (Alg k) (vanishingIdeal (Alg k) (A.domain (extendVec j.toRingHom z))) =
+      A.domain (extendVec j.toRingHom z)) (ψ : AddChar k ℂ) (i : ℕ) : Multiset ℤ :=
+  ((closedArithmeticFibreOperators j A desc z ι odd size pt closed).operators.signedSpectrum ψ i).map
+    (normalizedFrobeniusWeight (residueSize E))
+
+theorem arithmeticFibreWeights_card (j : E →ₐ[k] Alg k) (A : Phase k m n) (desc : A.definedOver)
+    (z : Vec E m) (ι : Coeff →+* ℂ) (odd : ringChar k ≠ 2) (size : ∃ b, A.bounded b)
+    (pt : (A.domain (extendVec j.toRingHom z)).Nonempty)
+    (closed : zeroLocus (Alg k) (vanishingIdeal (Alg k) (A.domain (extendVec j.toRingHom z))) =
+      A.domain (extendVec j.toRingHom z)) (ψ : AddChar k ℂ) (i : ℕ) :
+    (arithmeticFibreWeights j A desc z ι odd size pt closed ψ i).card = Module.finrank ℂ ((closedArithmeticFibreOperators j A desc z ι odd size pt closed).operators.signedSpace ψ i) := by
+  rw [arithmeticFibreWeights,Multiset.card_map,(closedArithmeticFibreOperators j A desc z ι odd size pt closed).operators.signedSpectrum_card]
+
+theorem arithmeticFibreWeights_count (j : E →ₐ[k] Alg k) (A : Phase k m n) (desc : A.definedOver)
+    (z : Vec E m) (ι : Coeff →+* ℂ) (odd : ringChar k ≠ 2) (size : ∃ b, A.bounded b)
+    (pt : (A.domain (extendVec j.toRingHom z)).Nonempty)
+    (closed : zeroLocus (Alg k) (vanishingIdeal (Alg k) (A.domain (extendVec j.toRingHom z))) =
+      A.domain (extendVec j.toRingHom z)) (ψ : AddChar k ℂ) (i : ℕ) (w : ℤ) :
+    (arithmeticFibreWeights j A desc z ι odd size pt closed ψ i).count w =
+      (((closedArithmeticFibreOperators j A desc z ι odd size pt closed).operators.signedSpectrum ψ i).filter (fun α ↦ ‖α‖ = residueSize E^((w : ℝ)/2))).card := by
+  rw [arithmeticFibreWeights,Multiset.count_map]
+  apply congrArg Multiset.card
+  apply Multiset.filter_congr
+  intro α mem
+  have large : 1 < residueSize E := by unfold residueSize; exact_mod_cast Fintype.one_lt_card (α := E)
+  obtain ⟨v,_,_,hv⟩ := ((closedArithmeticFibreOperators j A desc z ι odd size pt closed).strata i α ((closedArithmeticFibreOperators j A desc z ι odd size pt closed).operators.signedSpectrum_root ψ i α mem)).weight E _
+  constructor
+  · intro h
+    rw [h,normalizedFrobeniusWeight_eq large hv]
+    exact hv
+  · exact fun h ↦ (normalizedFrobeniusWeight_eq large h).symm
+
+/-- The reference multiset for the geometric parameter itself uses only the
+field generated by its coordinates. -/
+def residueFibreWeights (A : Phase k m n) (desc : A.definedOver) (ι : Coeff →+* ℂ) (odd : ringChar k ≠ 2)
+    (size : ∃ b, A.bounded b) (ψ : AddChar k ℂ) (i : ℕ) (t : Vec (Alg k) m) (pt : (A.domain t).Nonempty)
+    (closed : zeroLocus (Alg k) (vanishingIdeal (Alg k) (A.domain t)) = A.domain t) : Multiset ℤ :=
+  arithmeticFibreWeights (parameterResidueField t).val A desc (residueParameter t) ι odd size pt closed ψ i
+
+/-- Comparing Frobenius on the signed cohomology after scalar extension is
+sufficient for all the weight multiplicities, with no choice of weight labels. -/
+theorem arithmeticFibreWeights_of_power (j : E →ₐ[k] Alg k) (A : Phase k m n) (desc : A.definedOver)
+    (z : Vec E m) (ι : Coeff →+* ℂ) (odd : ringChar k ≠ 2) (size : ∃ b, A.bounded b)
+    (pt : (A.domain (extendVec j.toRingHom z)).Nonempty)
+    (closed : zeroLocus (Alg k) (vanishingIdeal (Alg k) (A.domain (extendVec j.toRingHom z))) =
+      A.domain (extendVec j.toRingHom z)) (ψ : AddChar k ℂ) (i : ℕ)
+    (spectrum : (closedArithmeticFibreOperators j A desc z ι odd size pt closed).operators.signedSpectrum ψ i =
+      ((closedArithmeticFibreOperators (parameterResidueField (extendVec j.toRingHom z)).val A desc (residueParameter (extendVec j.toRingHom z)) ι odd size pt closed).operators.signedSpectrum ψ i).map
+        (· ^ parameterExtensionDegree j z)) :
+    arithmeticFibreWeights j A desc z ι odd size pt closed ψ i = residueFibreWeights A desc ι odd size ψ i (extendVec j.toRingHom z) pt closed := by
+  let F := parameterResidueField (extendVec j.toRingHom z)
+  let D₀ := closedArithmeticFibreOperators F.val A desc (residueParameter (extendVec j.toRingHom z)) ι odd size pt closed
+  have q : residueSize E = residueSize F ^ parameterExtensionDegree j z := by
+    unfold residueSize
+    exact_mod_cast (parameterResidue_card_pow j z).symm
+  rw [arithmeticFibreWeights,spectrum,q]
+  apply normalizedWeights_map_pow (by unfold residueSize; exact_mod_cast Fintype.one_lt_card (α := F)) _ _ (parameterExtensionDegree_pos j z)
+  intro α mem
+  obtain ⟨w,_,_,hw⟩ := (D₀.strata i α (D₀.operators.signedSpectrum_root ψ i α mem)).weight F _
+  exact ⟨w,hw⟩
+
+/-- Every root on the arithmetic signed summand has positive norm. -/
+theorem ArithmeticFibreOperators.signedRoot_ne_zero
+    (j : E →ₐ[k] Alg k) (A : Phase k m n) (desc : A.definedOver) (z : Vec E m) (ι : Coeff →+* ℂ)
+    (D : ArithmeticFibreOperators j A desc z ι) (ψ : AddChar k ℂ) (i : ℕ) (α : ℂ)
+    (mem : α ∈ D.operators.signedSpectrum ψ i) : α ≠ 0 := by
+  obtain ⟨w,_,_,hw⟩ := (D.strata i α (D.operators.signedSpectrum_root ψ i α mem)).weight E _
+  have pos : 0 < residueSize E := by unfold residueSize; positivity
+  apply norm_pos_iff.mp
+  rw [hw]
+  exact Real.rpow_pos_of_pos pos _
+
+private theorem spectrum_eq_map_pow_of_positive_traces {V W : Type*}
+    [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
+    [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W]
+    (f : Module.End ℂ V) (g : Module.End ℂ W) (d : ℕ)
+    (hf : ∀ α ∈ f.charpoly.roots, α ≠ 0) (hg : ∀ α ∈ g.charpoly.roots, α ≠ 0)
+    (traces : ∀ N : ℕ, 0 < N → LinearMap.trace ℂ V (f ^ N) = LinearMap.trace ℂ W (g ^ (d * N))) :
+    f.charpoly.roots = g.charpoly.roots.map (· ^ d) := by
+  have h := Stacks.EtaleCohomology.filter_ne_zero_eq_of_forall_sum_map_pow_eq
+    (B := f.charpoly.roots) (A := g.charpoly.roots.map (· ^ d)) (by
+      intro N pos
+      simpa only [Stacks.EtaleCohomology.trace_pow_eq_sum_roots_pow, Multiset.map_map,
+        Function.comp_def, ← pow_mul] using traces N pos)
+  have b : ∀ β ∈ g.charpoly.roots.map (· ^ d), β ≠ 0 := by
+    intro β hβ
+    obtain ⟨α,ha,rfl⟩ := Multiset.mem_map.mp hβ
+    exact pow_ne_zero _ (hg _ ha)
+  simpa only [Multiset.filter_eq_self.mpr hf, Multiset.filter_eq_self.mpr b] using h
+
+omit [Fintype k] in
+/-- Equality of the positive power traces on the signed summands identifies the
+entire spectrum with the powered spectrum, with multiplicities. -/
+theorem PhaseDeckOperators.signedSpectrum_eq_of_powerTraces (D C : PhaseDeckOperators k)
+    (ψ : AddChar k ℂ) (i d : ℕ)
+    (hf : ∀ α ∈ D.signedSpectrum ψ i, α ≠ 0) (hg : ∀ α ∈ C.signedSpectrum ψ i, α ≠ 0)
+    (traces : ∀ N : ℕ, 0 < N →
+      LinearMap.trace ℂ _ (D.signedFrobenius ψ i ^ N) = LinearMap.trace ℂ _ (C.signedFrobenius ψ i ^ (d * N))) :
+    D.signedSpectrum ψ i = (C.signedSpectrum ψ i).map (· ^ d) := by
+  unfold PhaseDeckOperators.signedSpectrum at hf hg ⊢
+  exact spectrum_eq_map_pow_of_positive_traces (D.signedFrobenius ψ i) (C.signedFrobenius ψ i) d hf hg traces
+
+end DimensionGrowth.Deligne

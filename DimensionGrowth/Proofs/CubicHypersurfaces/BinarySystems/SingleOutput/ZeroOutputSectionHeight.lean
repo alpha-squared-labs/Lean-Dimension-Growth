@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 Alpha Squared Labs. All rights reserved.
+Released under Apache 2.0 license as described in LICENSE.
+Authors: Alpha Squared Labs, Codex
+-/
+module
+
+public import DimensionGrowth.Proofs.Algebra.Polynomials.SquarefreeBoundaryQuotient
+public import DimensionGrowth.Proofs.CubicHypersurfaces.BinarySystems.SquareOutputs.SquareOutputFlagDescent
+import DimensionGrowth.Proofs.QuadraticForms.Geometry.NormalForms.GeometricNormalFlagModels
+import DimensionGrowth.Proofs.CubicHypersurfaces.BinarySystems.FullOutput.GeometricBinarySectionModel
+import DimensionGrowth.Proofs.CubicHypersurfaces.QuadraticSystems.FiveVariableModels.FiveSpaceRadicalVertex
+import DimensionGrowth.Proofs.Arithmetic.PointCounting.Hypersurfaces.ProjectiveEstimates
+
+/-! Heights in the zero-output branch with eight effective variables.
+The transverse determinant and the binary discriminant alone suffice:
+at transverse rank three or four a small radical is already counted,
+while at rank five its height is at least one. -/
+
+public noncomputable section
+open Module MvPolynomial
+namespace DimensionGrowth
+
+/-- Eliminate the height h of the normal hyperplane from the two
+determinant inequalities. The bound for s is uniform in all three ranks. -/
+theorem zeroOutput_heightBudget {c t a s h B : ℝ} {R : ℕ}
+    (hc : 1 ≤ c) (ht : 0 < t) (ha : 1 ≤ a) (hs : 0 < s) (hh : 0 < h) (hb : 1 ≤ B)
+    (low : t ≤ B^(19/25:ℝ)) (rlo : 3 ≤ R) (rhi : R ≤ 5)
+    (transverse : a*h^((R:ℝ)/2) ≤ c*t^((R:ℝ)/2)*s)
+    (disc : s ≤ c*t^(2/3:ℝ)*h) (large : R ≤ 4 → B^2 ≤ a) :
+    s ≤ c^5*B^(7/3:ℝ) := by
+  have cp := zero_lt_one.trans_le hc
+  have ap := zero_lt_one.trans_le ha
+  have bp := zero_lt_one.trans_le hb
+  have tlog := Real.log_le_log ht low
+  rw [Real.log_rpow bp] at tlog
+  have hc0 := Real.log_nonneg hc
+  have ha0 := Real.log_nonneg ha
+  have hb0 := Real.log_nonneg hb
+  have u := Real.log_le_log (mul_pos ap (Real.rpow_pos_of_pos hh _)) transverse
+  have v := Real.log_le_log hs disc
+  rw [Real.log_mul ap.ne' (Real.rpow_pos_of_pos hh _).ne',Real.log_rpow hh,
+    Real.log_mul (mul_pos cp (Real.rpow_pos_of_pos ht _)).ne' hs.ne',
+    Real.log_mul cp.ne' (Real.rpow_pos_of_pos ht _).ne',Real.log_rpow ht] at u
+  rw [Real.log_mul (mul_pos cp (Real.rpow_pos_of_pos ht _)).ne' hh.ne',
+    Real.log_mul cp.ne' (Real.rpow_pos_of_pos ht _).ne',Real.log_rpow ht] at v
+  have lower (r : R ≤ 4) : 2*Real.log B ≤ Real.log a := by
+    have w := Real.log_le_log (pow_pos bp 2) (large r)
+    simpa only [Real.log_pow,Nat.cast_ofNat] using w
+  apply (Real.log_le_log_iff hs (mul_pos (pow_pos cp _) (Real.rpow_pos_of_pos bp _))).mp
+  rw [Real.log_mul (pow_pos cp _).ne' (Real.rpow_pos_of_pos bp _).ne',Real.log_pow,Real.log_rpow bp]
+  interval_cases R <;> norm_num at u ⊢
+  · linarith [lower (by decide)]
+  · linarith [lower (by decide)]
+  · linarith
+
+/-- On the actual descended hyperplane, either the descended radical
+is one or two dimensions larger than the vertex and has height at
+most B², or the full section vertex meets the height threshold of `Claim.invariantVertexSmallHeight`. -/
+theorem zeroOutput_heightAlternative (K : Type) [Field K] [NumberField K] (n : ℕ) (hn : 10 ≤ n) :
+    ∃ D ≥ (1:ℝ), ∀ (F : Poly K n) (B : ℝ) (H : Submodule K (Vec K n))
+      (A S : Submodule (Alg K) (Vec (Alg K) n)) (R : ℕ),
+      geoForm 3 F → effective F = 8 → singularCodim F 3 → 1 ≤ B → coeffHeight F ≤ B^(19/25:ℝ) →
+      normalFlag (geometric F) A S (baseSpace H) R → finrank (Alg K) S+3=n → 3 ≤ R →
+      S ≤ sectionVertexSpace (geometric F) (baseSpace H) →
+      (∃ U : Submodule K (Vec K n), A=baseSpace U ∧ planeHeight U ≤ B^2 ∧ finrank K U+8-n ∈ [1,2]) ∨
+      (finrank K (sectionVertexSpace F H)+3=n ∧
+        planeHeight (sectionVertexSpace F H) ≤ D*B^((finrank K (sectionVertexSpace F H):ℝ)/3)) := by
+  obtain ⟨p,_,transverse⟩ := geometricTransverse_overClosure K n
+  obtain ⟨q,_,disc⟩ := geometricSquarefree_overClosure K n
+  let c := max 1 (max p q)
+  have hc : 1 ≤ c := le_max_left ..
+  refine ⟨c^5,one_le_pow₀ hc,?_⟩
+  intro F B H A S R geo rank cod hb low flag size rlo zero
+  let E := sectionVertexSpace F H
+  let U := planeFieldPoints K A
+  have width : finrank (Alg K) S+2=finrank (Alg K) (baseSpace H) := by have := flag.2.2.1; omega
+  have es : baseSpace E = S := (sectionVertex_baseChange F geo.1 H).trans (zeroOutput_sectionVertex geo.1 cod flag width zero)
+  have ds : baseSpace (planeFieldPoints K S)=S := by
+    rw [← es, show planeFieldPoints K (baseSpace E)=E from planeFieldPoints_extension E]
+  have au : baseSpace U=A := normalFlag_radical_descends geo.1 flag ds
+  have szE : finrank K E+3=n := by rwa [← es,baseSpace_finrank] at size
+  have dim : finrank K U+R=finrank K E := by
+    obtain ⟨_,_,_,_,_,_,_,_,_,_,dim⟩ := flag
+    rwa [← es,← au,baseSpace_finrank,baseSpace_finrank] at dim
+  have original := au.symm ▸ flag
+  have kv := (normalFlag_descendedRadical geo.1 cod U original size).1
+  have bound := Submodule.finrank_mono kv
+  have full : effective F+finrank K (kernelSpace F)=n := by
+    rw [kernelSpace,(vertex_kernel_rank F).1,Submodule.span_eq]
+    exact (vertex_kernel_rank F).2
+  have rhi : R ≤ 5 := by omega
+  by_cases small : R ≤ 4 ∧ planeHeight U ≤ B^2
+  · exact Or.inl ⟨U,au.symm,small.2,by simp only [List.mem_cons,List.not_mem_nil,or_false]; omega⟩
+  right
+  have ht := transverse F A S (baseSpace H) R geo.1 geo.irreducible.ne_zero flag
+  have hd := disc F S (baseSpace H) geo.1 flag.2.1 flag.2.2.1 (zeroOutput_binarySquarefree geo.1 cod flag width zero)
+  rw [← es,← au,geometricPlaneHeight_baseSpace,geometricPlaneHeight_baseSpace,geometricPlaneHeight_baseSpace] at ht
+  rw [← es,geometricPlaneHeight_baseSpace,geometricPlaneHeight_baseSpace] at hd
+  have pp : p ≤ c := (le_max_left p q).trans (le_max_right ..)
+  have qq : q ≤ c := (le_max_right p q).trans (le_max_right ..)
+  have result := zeroOutput_heightBudget hc (Height.mulHeight_pos _) (show 1 ≤ planeHeight U from Height.one_le_mulHeight _)
+    (Height.mulHeight_pos _) (Height.mulHeight_pos _) hb low rlo rhi
+    (ht.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right pp (Real.rpow_nonneg (Height.mulHeight_pos _).le _))
+      (Height.mulHeight_pos _).le))
+    (hd.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right qq (Real.rpow_nonneg (Height.mulHeight_pos _).le _))
+      (Height.mulHeight_pos _).le)) (fun r ↦ le_of_not_ge fun le ↦ small ⟨r,le⟩)
+  have dims : (7:ℝ) ≤ finrank K E := by exact_mod_cast (show 7 ≤ finrank K E by omega)
+  exact ⟨szE,result.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hb (by linarith))
+    (pow_nonneg (zero_le_one.trans hc) _))⟩
+
+end DimensionGrowth

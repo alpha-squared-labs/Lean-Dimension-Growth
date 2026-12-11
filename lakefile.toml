@@ -1,0 +1,26 @@
+name = "DimensionGrowth"
+defaultTargets = ["DimensionGrowth"]
+# Lean's memory option takes MiB. 15258 MiB fits in 16,000,000,000 bytes.
+# One elaboration worker per file keeps large proofs within that limit.
+weakLeanArgs = ["--memory=15258", "-j1"]
+
+[[require]]
+name = "Stacks"
+path = "DimensionGrowth/External/Stacks"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "b96c2ad1100d6cb4a7366b03bdc2c9a04a7c2fd8"
+
+[[lean_lib]]
+name = "DimensionGrowth"
+
+# Selected upstream modules keep their Lean import names.
+# See DimensionGrowth/External/README.md for revisions and modifications.
+[[lean_lib]]
+name = "TauCeti"
+srcDir = "DimensionGrowth/External/TauCeti"
+globs = ["TauCeti.+"]
+platformIndependent = true
+leanOptions = { weak.linter.mathlibStandardSet = true, weak.linter.unusedVariables.analyzeTactics = true, weak.linter.style.longFile = 1500, weak.linter.style.longFileDefValue = 1500, weak.linter.style.header = true, warningAsError = true }

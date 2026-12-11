@@ -1,0 +1,27 @@
+name = "Stacks"
+version = "0.1.0"
+defaultTargets = ["StacksCore", "StacksFrontier"]
+weakLeanArgs = ["--memory=15258", "-j1"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+weak.linter.flexible = true
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = false
+weak.linter.overlappingInstances = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "b96c2ad1100d6cb4a7366b03bdc2c9a04a7c2fd8"
+
+[[lean_lib]]
+name = "StacksCore"
+globs = ["StacksCore.*"]
+
+[[lean_lib]]
+name = "StacksFrontier"
+globs = ["StacksFrontier.+"]
