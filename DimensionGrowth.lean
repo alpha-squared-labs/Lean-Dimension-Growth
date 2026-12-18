@@ -6,6 +6,9 @@ Authors: Alpha Squared Labs, Codex
 module
 
 public import DimensionGrowth.Results
+public import DimensionGrowth.Sharp.SevenInputs
+public import DimensionGrowth.Sharp.SharpDimensionGrowth
 
-/-! The uniform dimension-growth theorem over fixed number fields is
-`DimensionGrowth.Result.dimensionGrowth`. -/
+/-! Over a fixed number field, `DimensionGrowth.Result.sharpDimensionGrowth`
+gives the sharp bound in degrees at least three. The bound with an ε loss
+in `DimensionGrowth.Result.dimensionGrowth` also covers degree two. -/

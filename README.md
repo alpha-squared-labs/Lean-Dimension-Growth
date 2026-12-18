@@ -6,17 +6,18 @@ Joint work with Chunhui Liu
 
 ## The result
 
-The Lean library formalizes Theorem 1.1 of the paper, which combines the uniform dimension growth bound in degree three with bounds in degree two and in degrees at least four.
-
-Fix a number field $K$, an ambient projective dimension $N$, a degree $\delta\ge 2$, and $\varepsilon>0$. There is a single constant $C_{K,N,\delta,\varepsilon}>0$ such that
+Fix a number field $K$, an ambient projective dimension $N$, and a degree $\delta\ge 3$. There is a constant $C_{K,N,\delta}>0$ such that every integral closed subvariety $X\subseteq\mathbf{P}^N_K$ of degree $\delta$ satisfies
 
 $$
-\lvert\lbrace P\in X(K)\mid H_K(P)\le B\rbrace\rvert\le C_{K,N,\delta,\varepsilon}\thinspace B^{\dim X+\varepsilon}
+\lvert\lbrace P\in X(K)\mid H_K(P)\le B\rbrace\rvert
+\le C_{K,N,\delta}\thinspace B^{\dim X}.
 $$
 
-for every integral closed subvariety $X\subseteq\mathbf{P}^N_K$ of degree $\delta$ and every real $B\ge 2$. The relative multiplicative height is $H_K(P)=H_{\mathrm{abs}}(P)^{[K:\mathbf{Q}]}$, where $H_{\mathrm{abs}}$ is the absolute multiplicative Weil height. Integrality means that $X$ is reduced and irreducible over $K$. The bound also covers varieties that become reducible over an algebraic closure of $K$.
+The same constant works in every dimension and is independent of the defining equations of $X$. The relative multiplicative height is $H_K(P)=H_{\mathrm{abs}}(P)^{[K:\mathbf{Q}]}$, where $H_{\mathrm{abs}}$ is the absolute multiplicative Weil height. Integrality means that $X$ is reduced and irreducible over $K$. The bound also covers varieties that become reducible over an algebraic closure of $K$.
 
-Import `DimensionGrowth` to use `DimensionGrowth.Result.dimensionGrowth`. The Lean statement represents $X$ by its homogeneous prime ideal and uses the Hilbert polynomial of its homogeneous coordinate ring to specify its dimension and degree. [Public import](DimensionGrowth.lean) · [Definitions](DimensionGrowth/Geometry.lean) · [Lean statement](DimensionGrowth/Statements/Cubics.lean#L11) · [Lean theorem](DimensionGrowth/Results.lean#L1610)
+Import `DimensionGrowth` to use `DimensionGrowth.Result.sharpDimensionGrowth`. The Lean statement represents $X$ by its homogeneous prime ideal and uses the Hilbert polynomial of its homogeneous coordinate ring to specify its dimension and degree. It proves both finiteness of the point set and the displayed bound. [Public import](DimensionGrowth.lean) · [Definitions](DimensionGrowth/Geometry.lean) · [Sharp statement](DimensionGrowth/Sharp/Statements.lean#L49) · [Sharp theorem](DimensionGrowth/Sharp/SharpDimensionGrowth.lean#L43)
+
+The estimate with an $\varepsilon$ loss also covers degree two. For every $\delta\ge 2$ and $\varepsilon>0$, `DimensionGrowth.Result.dimensionGrowth` gives the bound $C_{K,N,\delta,\varepsilon}\thinspace B^{\dim X+\varepsilon}$. [Statement](DimensionGrowth/Statements/Cubics.lean#L11) · [Theorem](DimensionGrowth/Results.lean#L1610)
 
 ## Verify in Lean
 
@@ -43,7 +44,7 @@ Run the build even if either cache is unavailable. Lake reuses outputs with matc
 lake build DimensionGrowth
 ```
 
-After the build, run this check in a POSIX-compatible shell to display the public theorem, its quantified statement, and its axiom dependencies.
+After the build, run this check in a POSIX-compatible shell to display both theorems, their quantified statements, and their axiom dependencies.
 
 ```sh
 lake env lean --stdin <<'LEAN'
@@ -51,13 +52,17 @@ module
 
 import DimensionGrowth
 
+#check DimensionGrowth.Result.sharpDimensionGrowth
+#print DimensionGrowth.Claim.sharpDimensionGrowth
+#print axioms DimensionGrowth.Result.sharpDimensionGrowth
+
 #check DimensionGrowth.Result.dimensionGrowth
 #print DimensionGrowth.Claim.dimensionGrowth
 #print axioms DimensionGrowth.Result.dimensionGrowth
 LEAN
 ```
 
-The axiom report lists `propext`, `Classical.choice`, and `Quot.sound`.
+Both theorems depend only on `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Acknowledgments
 
