@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Modified by DimensionGrowth from TauCeti 76161b5bdcd3de41c082299e49a89d93c588fb3f. -/
+
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
@@ -16,9 +18,10 @@ Mathlib's `CategoryTheory.Limits.prod.leftUnitor` and `CategoryTheory.Limits.pro
 identify `⊤_ C ⨯ X` and `X ⨯ ⊤_ C` with `X` for the chosen terminal object `⊤_ C`. This file gives
 the same identifications, natural in `X`, for an arbitrary terminal object `T`.
 
-It also gives `CategoryTheory.IsPullback.of_prod_snd_with_id`, the second-factor counterpart of
-Mathlib's `CategoryTheory.IsPullback.of_prod_fst_with_id`, and deduces that `(X ⨯ -)` and `(- ⨯ X)`
-preserve epimorphisms whenever epimorphisms in `C` are stable under base change.
+It also gives `CategoryTheory.IsPullback.tauCeti_of_prod_snd_with_id`, the second-factor
+counterpart of Mathlib's `CategoryTheory.IsPullback.of_prod_fst_with_id`, and deduces that
+`(X ⨯ -)` and `(- ⨯ X)` preserve epimorphisms whenever epimorphisms in `C` are stable under
+base change.
 
 ## Main definitions and results
 
@@ -26,8 +29,8 @@ preserve epimorphisms whenever epimorphisms in `C` are stable under base change.
   isomorphism `(- ⨯ T) ≅ 𝟭 C`.
 * `CategoryTheory.Limits.IsTerminal.prodLeftUnitor`: the projections `T ⨯ X ⟶ X`, as a natural
   isomorphism `(T ⨯ -) ≅ 𝟭 C`.
-* `CategoryTheory.IsPullback.of_prod_snd_with_id`: `prod.map (𝟙 X) f` is the base change of `f`
-  along `prod.snd : X ⨯ B ⟶ B`.
+* `CategoryTheory.IsPullback.tauCeti_of_prod_snd_with_id`: `prod.map (𝟙 X) f` is the base change
+  of `f` along `prod.snd : X ⨯ B ⟶ B`.
 * `CategoryTheory.Limits.preservesEpimorphisms_prod_functor_obj` and
   `CategoryTheory.Limits.preservesEpimorphisms_prod_functor_flip_obj`: `(X ⨯ -)` and `(- ⨯ X)`
   preserve epimorphisms when epimorphisms are stable under base change.
@@ -92,7 +95,7 @@ variable {C : Type u} [Category.{v} C]
 /-- For any object `X` and morphism `f : A ⟶ B`, `prod.map (𝟙 X) f : X ⨯ A ⟶ X ⨯ B` is the base
 change of `f` along `prod.snd : X ⨯ B ⟶ B`. This is the second-factor counterpart of
 `CategoryTheory.IsPullback.of_prod_fst_with_id`. -/
-lemma IsPullback.of_prod_snd_with_id {A B : C} (X : C) (f : A ⟶ B) [HasBinaryProduct X A]
+lemma IsPullback.tauCeti_of_prod_snd_with_id {A B : C} (X : C) (f : A ⟶ B) [HasBinaryProduct X A]
     [HasBinaryProduct X B] :
     IsPullback prod.snd (prod.map (𝟙 X) f) f prod.snd where
   isLimit' := ⟨PullbackCone.isLimitAux' _ fun s ↦
@@ -111,7 +114,7 @@ instance preservesEpimorphisms_prod_functor_obj [HasBinaryProducts C]
     [(MorphismProperty.epimorphisms C).IsStableUnderBaseChange] (X : C) :
     (prod.functor.obj X).PreservesEpimorphisms where
   preserves f _ := MorphismProperty.of_isPullback (P := MorphismProperty.epimorphisms C)
-    (IsPullback.of_prod_snd_with_id X f) ‹_›
+    (IsPullback.tauCeti_of_prod_snd_with_id X f) ‹_›
 
 /-- In a category with binary products whose epimorphisms are stable under base change, taking the
 binary product `- ⨯ X` on the right preserves epimorphisms. -/

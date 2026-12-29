@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Modified by DimensionGrowth from TauCeti 76161b5bdcd3de41c082299e49a89d93c588fb3f. -/
+
 module
 
 public import Mathlib.Algebra.Polynomial.Derivation
@@ -64,7 +66,7 @@ In positive characteristic `p`, every iterated derivative `derivative^[k] f` of 
 vanishes identically (`Polynomial.iterate_derivative_eq_zero_of_charP`), since `p` divides `k !`.
 
 Over a `ℚ≥0`-algebra, such as a division ring of characteristic zero, the derivative is surjective
-(`Polynomial.derivative_surjective`): every polynomial has an antiderivative. In positive
+(`Polynomial.tauCeti_derivative_surjective`): every polynomial has an antiderivative. In positive
 characteristic `p` it is not (`Polynomial.derivative_not_surjective_of_charP`), as `X ^ (p - 1)`
 has no antiderivative.
 
@@ -366,7 +368,7 @@ theorem iterate_derivative_eq_zero_of_charP {R : Type*} [Semiring R] {p : ℕ} [
 
 /-- Over a `ℚ≥0`-algebra every polynomial is a derivative: the monomial `a X ^ n` is the
 derivative of `(n + 1)⁻¹ a X ^ (n + 1)`. -/
-theorem derivative_surjective {R : Type*} [Semiring R] [Algebra ℚ≥0 R] :
+theorem tauCeti_derivative_surjective {R : Type*} [Semiring R] [Algebra ℚ≥0 R] :
     Function.Surjective (derivative (R := R)) := by
   intro p
   induction p using Polynomial.induction_on' with

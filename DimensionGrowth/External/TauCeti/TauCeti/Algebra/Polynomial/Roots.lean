@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Modified by DimensionGrowth from TauCeti 76161b5bdcd3de41c082299e49a89d93c588fb3f. -/
+
 module
 
 public import Mathlib.Algebra.Polynomial.Roots
@@ -25,8 +27,8 @@ root, that is `f.natTrailingDegree = 1`, exactly when the constant coefficient v
 the linear one does not (`Polynomial.natTrailingDegree_eq_one_iff`,
 `Polynomial.rootMultiplicity_zero_eq_one_iff`). Over any integral domain, summing
 `f.rootMultiplicity` over any finite set of points never exceeds `f.natDegree`
-(`Polynomial.sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and summing it over the
-distinct roots gives the number of roots counted with multiplicity
+(`Polynomial.tauCeti_sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and summing it over
+the distinct roots gives the number of roots counted with multiplicity
 (`Polynomial.sum_rootMultiplicity_roots_toFinset_eq_card_roots`). So if
 `k ≤ f.rootMultiplicity a` for every `a` in a finite set `s`, then `k * #s ≤ f.natDegree`
 (`Polynomial.mul_card_le_natDegree_of_le_rootMultiplicity`).
@@ -128,7 +130,7 @@ theorem sum_rootMultiplicity_roots_toFinset_eq_card_roots [DecidableEq R] (f : R
 
 /-- Over a domain, the sum of root multiplicities of a polynomial `f` across any finite set of
 points is at most `f.natDegree` (also when `f = 0`, where every multiplicity vanishes). -/
-theorem sum_rootMultiplicity_le_natDegree (f : R[X]) (s : Finset R) :
+theorem tauCeti_sum_rootMultiplicity_le_natDegree (f : R[X]) (s : Finset R) :
     ∑ a ∈ s, f.rootMultiplicity a ≤ f.natDegree := by
   classical
   calc ∑ a ∈ s, f.rootMultiplicity a
@@ -144,7 +146,7 @@ a finite set `s`, then `k * #s ≤ f.natDegree`. -/
 theorem mul_card_le_natDegree_of_le_rootMultiplicity {f : R[X]} {s : Finset R} {k : ℕ}
     (h : ∀ a ∈ s, k ≤ f.rootMultiplicity a) : k * s.card ≤ f.natDegree := by
   rw [mul_comm, ← smul_eq_mul]
-  exact (Finset.card_nsmul_le_sum s _ k h).trans (sum_rootMultiplicity_le_natDegree f s)
+  exact (Finset.card_nsmul_le_sum s _ k h).trans (tauCeti_sum_rootMultiplicity_le_natDegree f s)
 
 omit [IsDomain R] in
 /-- **Counting roots at points with unit differences.** Over any commutative ring, if the pairwise

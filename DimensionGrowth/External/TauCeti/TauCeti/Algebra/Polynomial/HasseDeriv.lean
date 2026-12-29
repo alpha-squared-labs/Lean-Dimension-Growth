@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Modified by DimensionGrowth from TauCeti 76161b5bdcd3de41c082299e49a89d93c588fb3f. -/
+
 module
 
 public import TauCeti.Algebra.Order.Floor.Semifield
@@ -31,8 +33,9 @@ Over an integral domain, the root multiplicity of a nonzero polynomial `P` at `a
 its first nonvanishing Hasse derivative at `a`
 (`Polynomial.le_rootMultiplicity_iff_forall_eval_hasseDeriv_eq_zero`), and the sum of its root
 multiplicities over any finite set `S` is at most `P.natDegree`
-(`Polynomial.sum_rootMultiplicity_le_natDegree`). Therefore, whenever `P.natDegree < #S * (k + 1)`,
-some Hasse derivative of `P` of order at most `k` does not vanish at some point of `S`.
+(`Polynomial.tauCeti_sum_rootMultiplicity_le_natDegree`). Therefore, whenever
+`P.natDegree < #S * (k + 1)`, some Hasse derivative of `P` of order at most `k` does not vanish
+at some point of `S`.
 
 In characteristic zero, applying this bound to the image in `R` of the integer interval
 `[-⌊B⌋₊, ⌊B⌋₊]` (of cardinality `2 * ⌊B⌋₊ + 1`) with `k = ⌊s / B⌋₊` yields the one-variable case

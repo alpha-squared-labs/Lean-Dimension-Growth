@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Modified by DimensionGrowth from TauCeti 76161b5bdcd3de41c082299e49a89d93c588fb3f. -/
+
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
@@ -34,7 +36,7 @@ derivatives of polynomials evaluated at algebraic points.
 
 Over a `ℚ≥0`-algebra every partial derivative is surjective (`MvPolynomial.pderiv_surjective`):
 every polynomial has an antiderivative in each variable, as in the univariate case
-`Polynomial.derivative_surjective`.
+`Polynomial.tauCeti_derivative_surjective`.
 
 Over a commutative ring the gradient at a point `t` linearises a polynomial up to a divisibility
 or ideal-product error: if `xᵢ - tᵢ ∈ I`, `x'ᵢ - tᵢ ∈ I` and `x'ᵢ - xᵢ ∈ J`, then

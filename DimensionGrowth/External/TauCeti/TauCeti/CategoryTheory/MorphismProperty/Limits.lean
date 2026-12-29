@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Modified by DimensionGrowth from TauCeti 76161b5bdcd3de41c082299e49a89d93c588fb3f. -/
+
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
@@ -102,7 +104,7 @@ theorem prod_map_left [P.IsStableUnderComposition] {S : C} {X Y X' Y' : Over S}
   have h₁ : P (prod.map f (𝟙 Y)).left :=
     P.of_isPullback ((IsPullback.of_prod_fst_with_id f Y).map (Over.forget S)) hf
   have h₂ : P (prod.map (𝟙 X') g).left :=
-    P.of_isPullback ((IsPullback.of_prod_snd_with_id X' g).map (Over.forget S)) hg
+    P.of_isPullback ((IsPullback.tauCeti_of_prod_snd_with_id X' g).map (Over.forget S)) hg
   simpa [← Over.comp_left] using P.comp_mem _ _ h₁ h₂
 
 /-- For a property stable under base change and composition, `P f` and `P Δ_{f ≫ g}` imply

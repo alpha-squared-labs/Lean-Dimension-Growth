@@ -31,8 +31,8 @@ factorization of a field-valued point through the residue field of its image.
 
 Dually to Mathlib's `isClosedImmersion_equalizer_ι_left` for separated targets, the equalizer of
 two morphisms over `S` into a scheme formally unramified and locally of finite type over `S` is an
-open subscheme of their source (`isOpenImmersion_equalizer_ι_left`): it is a base change of the
-diagonal, which is an open immersion by Mathlib's `FormallyUnramified.isOpenImmersion_diagonal`.
+open subscheme of their source (`tauCeti_isOpenImmersion_equalizer_ι_left`). It is a base change of
+the diagonal, which is an open immersion by Mathlib's `FormallyUnramified.isOpenImmersion_diagonal`.
 In particular two sections of an unramified morphism agree on an open subscheme, and two
 morphisms into an unramified scheme that agree after a surjective morphism are equal
 (`ext_of_surjective_of_formallyUnramified`).
@@ -158,8 +158,9 @@ theorem FormallyUnramified.iff_formallyUnramified_fiberToSpecResidueField
 /-- **Equalizers into an unramified scheme are open.** If `Y` is formally unramified and locally
 of finite type over `S`, the equalizer of two morphisms `X ⟶ Y` over `S` is an open subscheme of
 `X`: it is the base change of the diagonal of `Y ⟶ S`, which is an open immersion. -/
-instance isOpenImmersion_equalizer_ι_left {S : Scheme} {X Y : Over S} [FormallyUnramified Y.hom]
-    [LocallyOfFiniteType Y.hom] (f g : X ⟶ Y) : IsOpenImmersion (equalizer.ι f g).left := by
+instance tauCeti_isOpenImmersion_equalizer_ι_left {S : Scheme} {X Y : Over S}
+    [FormallyUnramified Y.hom] [LocallyOfFiniteType Y.hom] (f g : X ⟶ Y) :
+    IsOpenImmersion (equalizer.ι f g).left := by
   refine MorphismProperty.of_isPullback
     ((Limits.isPullback_equalizer_prod f g).map (Over.forget _)).flip ?_
   rw [← MorphismProperty.cancel_right_of_respectsIso @IsOpenImmersion _

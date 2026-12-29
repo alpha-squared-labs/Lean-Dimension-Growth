@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Modified by DimensionGrowth from TauCeti 76161b5bdcd3de41c082299e49a89d93c588fb3f. -/
+
 module
 
 public import Mathlib.Algebra.Polynomial.Bivariate
@@ -23,7 +25,7 @@ This file also provides coefficient and natural-degree formulas for `Bivariate.s
 ## Main results
 
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
-* `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
+* `Polynomial.Bivariate.tauCeti_eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
 * `Polynomial.Bivariate.totalDegree_equivMvPolynomial_le`: total-degree bound for
   `equivMvPolynomial R F` from outer and coefficient natural-degree bounds.
@@ -75,7 +77,7 @@ theorem Bivariate.aevalAeval_comp_equivMvPolynomial_symm {R A : Type*}
 /-- Evaluating `Bivariate.equivMvPolynomial R F` at `v : Fin 2 → R` equals `F.evalEval (v 0) (v 1)`
 (evaluating the inner variable at `v 0` and the outer variable at `v 1`). -/
 @[simp]
-theorem Bivariate.eval_equivMvPolynomial {R : Type*} [CommSemiring R] (F : R[X][Y])
+theorem Bivariate.tauCeti_eval_equivMvPolynomial {R : Type*} [CommSemiring R] (F : R[X][Y])
     (v : Fin 2 → R) :
     MvPolynomial.eval v (Bivariate.equivMvPolynomial R F) = F.evalEval (v 0) (v 1) := by
   have hv : ![v 0, v 1] = v := by ext i; fin_cases i <;> rfl
